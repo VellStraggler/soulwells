@@ -167,7 +167,3 @@ function Resume() {
       </div>
   );
 }
-
-// Mount to DOM
-ReactDOM.createRoot(document.getElementById("root"))
-    .render(<ResumeRaw />);

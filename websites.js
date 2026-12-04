@@ -51,10 +51,22 @@ function Websites() {
                         dates="January 2025"
                         imgSrc="assets/daraluci_preview.png" link="https://daraluci.weebly.com/"/>
                 </ul>
-                <div className="header-left">
+                <div style={{height: '50px'}}></div>
+                <div className="header">
                     <h1>Website Portfolio - Personal Projects</h1>
                     <p>These are non-business websites I've worked on which nonetheless increased my understanding of website building.</p>
                 </div>
+                <ul>
+                    <PortfolioEntry title="Memorable Ever After Demo Site" description="This was a simple college project in which I added musical functionality to the site links. It is a web-based piano that uses optimized audio files."
+                        pipeline={pipeline4}
+                        dates="December 2025"
+                        lighthouse={[97, 92, 69, 91]}
+                        link="https://vellstraggler.github.io/wdd131/memorable-ever-after/index.html"/>
+                    <PortfolioEntry2 title="College mini-projects" description="This just holds a list of UI designs that I either had to duplicate or create myself. This includes the basics of sites for blogging, recipes, photos, and a site plan."
+                        dates="September 2025 - December 2025"
+                        link="https://vellstraggler.github.io/wdd131/"/>
+
+                </ul>
             </div>
         </div>
     );
