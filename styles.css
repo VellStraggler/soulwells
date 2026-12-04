@@ -150,7 +150,10 @@ header {
 .resume-download-container {
     position: absolute;
     top: 0;
+    left: 0;
     right: 0;
+    display: flex;
+    justify-content: flex-end;
 }
 .resume-download:hover {
     width:150px;
