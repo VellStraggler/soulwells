@@ -133,6 +133,9 @@ header {
     overflow:hidden;
 }
 .resume-download {
+    position:absolute;
+    top: 0;
+    right: 0;
     width:auto;
     display:flex;
     justify-content: center;
@@ -146,14 +149,6 @@ header {
     /*x -y, each */
     -webkit-clip-path: polygon(0% 0%, 100% 100%, 100% 0);
     clip-path: polygon(0% 0%, 100% 100%, 100% 0);
-}
-.resume-download-container {
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    display: flex;
-    justify-content: flex-end;
 }
 .resume-download:hover {
     width:150px;

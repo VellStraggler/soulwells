@@ -28,11 +28,9 @@ function Download({link}) {
 }
 function ResumeDownload({link}) {
   return(
-    <div className="resume-download-container">
-        <a href={link} className="resume-download" download>
+      <a href={link} className="resume-download" download>
         <img src="assets/download_icon.png" alt="download here"></img>
-        </a>
-    </div>
+      </a>
   );
 }
 
