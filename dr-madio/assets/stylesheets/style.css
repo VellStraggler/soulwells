@@ -128,6 +128,43 @@ header {
   position: relative;
 }
 
+@media (max-height: 700px) {
+  .main-header {
+    height: 76px;
+  }
+
+  .header-left-nav {
+    margin-left: 10px;
+  }
+
+  .header-left-nav h5 {
+    font-size: 8px;
+  }
+
+  .header-left-nav a {
+    margin-bottom: 8px;
+    font-size: 10px;
+  }
+
+  .header-logo-name {
+    flex: 0 0 170px;
+  }
+
+  #logo {
+    margin-top: 0;
+    transform: scale(.6);
+  }
+
+  .header-right-nav {
+    margin-right: 12px;
+  }
+
+  .header-right-nav a {
+    margin-left: 8px;
+    margin-bottom: 8px;
+  }
+}
+
 #github {
   width: 25px;
   height: 25px;
