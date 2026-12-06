@@ -24,7 +24,16 @@ function Tetris() {
           <p id="start">
             <div>Press Space to Play.</div>
           </p>
-          <p><canvas id="upcoming"></canvas></p>
+          <div id="preview-slots">
+            <div>
+              <p className="preview-label">Next</p>
+              <canvas id="upcoming"></canvas>
+            </div>
+            <div>
+              <p className="preview-label">Hold (C)</p>
+              <canvas id="hold"></canvas>
+            </div>
+          </div>
           <p>score <span id="score">00000</span></p>
           <p>rows <span id="rows">0</span></p>
         </div>

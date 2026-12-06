@@ -35,14 +35,17 @@ if (!window.requestAnimationFrame) { // http://paulirish.com/2011/requestanimati
 // game constants
 //-------------------------------------------------------------------------
 
-var KEY     = { ESC: 27, SPACE: 32, LEFT: 37, UP: 38, RIGHT: 39, DOWN: 40 },
-    DIR     = { UP: 0, RIGHT: 1, DOWN: 2, LEFT: 3, MIN: 0, MAX: 3 },
+var KEY     = { ESC: 27, SPACE: 32, LEFT: 37, UP: 38, RIGHT: 39, DOWN: 40, C: 67 },
+    DIR     = { UP: 0, RIGHT: 1, DOWN: 2, LEFT: 3, HOLD: 4, MIN: 0, MAX: 3 },
     stats   = new Stats(),
     canvas  = get('canvas'),
     ctx     = canvas.getContext('2d'),
     ucanvas = get('upcoming'),
     uctx    = ucanvas.getContext('2d'),
+    hcanvas = get('hold'),
+    hctx    = hcanvas.getContext('2d'),
     speed   = { start: 0.6, decrement: 0.005, min: 0.1 }, // how long before piece drops by 1 row (seconds)
+    keyRepeat = { horizontal: 0.08, softDrop: 0.05 },
     nx      = 10, // width of tetris court (in blocks)
     ny      = 20, // height of tetris court (in blocks)
     nu      = 5;  // width/height of upcoming preview (in blocks)
@@ -58,6 +61,12 @@ var dx, dy,        // pixel size of a single tetris block
     dt,            // time since starting this game
     current,       // the current piece
     next,          // the next piece
+    heldPiece,     // the piece stored for later use
+    canHold,       // whether the current piece may be held
+    pressedKeys = {},
+    horizontalKey = null,
+    horizontalTimer = 0,
+    downTimer = 0,
     score,         // the current score
     vscore,        // the currently displayed score (it catches up to score in small chunks - like a spinning slot machine)
     rows,          // number of completed rows in the current game
@@ -129,6 +138,10 @@ function randomPiece() {
     if (pieces.length == 0)
     pieces = [i,i,i,i,j,j,j,j,l,l,l,l,o,o,o,o,s,s,s,s,t,t,t,t,z,z,z,z];
     var type = pieces.splice(random(0, pieces.length-1), 1)[0];
+    return createPiece(type);
+}
+
+function createPiece(type) {
     return { type: type, dir: DIR.UP, x: Math.round(random(0, nx - type.size)), y: 0 };
 }
 
@@ -165,7 +178,9 @@ function showStats() {
 
 function addEvents() {
     document.addEventListener('keydown', keydown, false);
+    document.addEventListener('keyup', keyup, false);
     window.addEventListener('resize', resize, false);
+    window.addEventListener('blur', clearPressedKeys, false);
 }
 
 function resize(event) {
@@ -173,21 +188,52 @@ function resize(event) {
     canvas.height  = canvas.clientHeight; // (ditto)
     ucanvas.width  = ucanvas.clientWidth;
     ucanvas.height = ucanvas.clientHeight;
+    hcanvas.width  = hcanvas.clientWidth;
+    hcanvas.height = hcanvas.clientHeight;
     dx = canvas.width  / nx; // pixel size of a single tetris block
     dy = canvas.height / ny; // (ditto)
     invalidate();
     invalidateNext();
+    invalidateHold();
 }
 
 function keydown(ev) {
     var handled = false;
     if (playing) {
     switch(ev.keyCode) {
-        case KEY.LEFT:   actions.push(DIR.LEFT);  handled = true; break;
-        case KEY.RIGHT:  actions.push(DIR.RIGHT); handled = true; break;
-        case KEY.UP:     actions.push(DIR.UP);    handled = true; break;
-        case KEY.DOWN:   actions.push(DIR.DOWN);  handled = true; break;
-        case KEY.ESC:    lose();                  handled = true; break;
+        case KEY.LEFT:
+        case KEY.RIGHT:
+            if (!pressedKeys[ev.keyCode]) {
+                pressedKeys[ev.keyCode] = true;
+                horizontalKey = ev.keyCode;
+                horizontalTimer = keyRepeat.horizontal;
+                actions.push(ev.keyCode == KEY.LEFT ? DIR.LEFT : DIR.RIGHT);
+            }
+            handled = true;
+            break;
+        case KEY.UP:
+            if (!pressedKeys[ev.keyCode]) {
+                pressedKeys[ev.keyCode] = true;
+                actions.push(DIR.UP);
+            }
+            handled = true;
+            break;
+        case KEY.DOWN:
+            if (!pressedKeys[ev.keyCode]) {
+                pressedKeys[ev.keyCode] = true;
+                downTimer = keyRepeat.softDrop;
+                actions.push(DIR.DOWN);
+            }
+            handled = true;
+            break;
+        case KEY.C:
+            if (!pressedKeys[ev.keyCode]) {
+                pressedKeys[ev.keyCode] = true;
+                actions.push(DIR.HOLD);
+            }
+            handled = true;
+            break;
+        case KEY.ESC: lose(); handled = true; break;
     }
     }
     else if (ev.keyCode == KEY.SPACE) {
@@ -198,12 +244,45 @@ function keydown(ev) {
     ev.preventDefault(); // prevent arrow keys from scrolling the page (supported in IE9+ and all other browsers)
 }
 
+function keyup(ev) {
+    var code = ev.keyCode;
+    pressedKeys[code] = false;
+
+    if (code == KEY.LEFT || code == KEY.RIGHT) {
+        if (horizontalKey == code) {
+            var otherKey = (code == KEY.LEFT) ? KEY.RIGHT : KEY.LEFT;
+            if (pressedKeys[otherKey]) {
+                horizontalKey = otherKey;
+                horizontalTimer = keyRepeat.horizontal;
+                actions.push(otherKey == KEY.LEFT ? DIR.LEFT : DIR.RIGHT);
+            }
+            else {
+                horizontalKey = null;
+            }
+        }
+    }
+
+    if (code == KEY.DOWN)
+        downTimer = 0;
+
+    if (code == KEY.LEFT || code == KEY.RIGHT || code == KEY.UP ||
+        code == KEY.DOWN || code == KEY.C || code == KEY.SPACE)
+        ev.preventDefault();
+}
+
+function clearPressedKeys() {
+    pressedKeys = {};
+    horizontalKey = null;
+    horizontalTimer = 0;
+    downTimer = 0;
+}
+
 //-------------------------------------------------------------------------
 // GAME LOGIC
 //-------------------------------------------------------------------------
 
 function play() { hide('start'); reset();          playing = true;  }
-function lose() { show('start'); setVisualScore(); playing = false; }
+function lose() { show('start'); setVisualScore(); playing = false; clearPressedKeys(); }
 
 function setVisualScore(n)      { vscore = n || score; invalidateScore(); }
 function setScore(n)            { score = n; setVisualScore(n);  }
@@ -221,10 +300,14 @@ function setNextPiece(piece)    { next    = piece || randomPiece(); invalidateNe
 
 function reset() {
     dt = 0;
+    clearPressedKeys();
     clearActions();
     clearBlocks();
     clearRows();
     clearScore();
+    heldPiece = null;
+    canHold = true;
+    invalidateHold();
     setCurrentPiece(next);
     setNextPiece();
 }
@@ -234,11 +317,36 @@ function update(idt) {
     if (vscore < score)
         setVisualScore(vscore + 1);
     handle(actions.shift());
+    updateHeldKeys(idt);
     dt = dt + idt;
     if (dt > step) {
         dt = dt - step;
         drop();
     }
+    }
+}
+
+function updateHeldKeys(idt) {
+    if (horizontalKey !== null && pressedKeys[horizontalKey]) {
+        horizontalTimer -= idt;
+        if (horizontalTimer <= 0) {
+            move(horizontalKey == KEY.LEFT ? DIR.LEFT : DIR.RIGHT);
+            horizontalTimer = keyRepeat.horizontal;
+        }
+    }
+    else {
+        horizontalTimer = 0;
+    }
+
+    if (pressedKeys[KEY.DOWN]) {
+        downTimer -= idt;
+        if (downTimer <= 0) {
+            drop();
+            downTimer = keyRepeat.softDrop;
+        }
+    }
+    else {
+        downTimer = 0;
     }
 }
 
@@ -248,7 +356,29 @@ function handle(action) {
     case DIR.RIGHT: move(DIR.RIGHT); break;
     case DIR.UP:    rotate();        break;
     case DIR.DOWN:  drop();          break;
+    case DIR.HOLD:  holdPiece();     break;
     }
+}
+
+function holdPiece() {
+    if (!playing || !canHold)
+        return;
+
+    var swappedPiece = current.type;
+    if (heldPiece) {
+        setCurrentPiece(createPiece(heldPiece));
+        heldPiece = swappedPiece;
+    }
+    else {
+        heldPiece = swappedPiece;
+        setCurrentPiece(next);
+        setNextPiece(randomPiece());
+    }
+
+    canHold = false;
+    invalidateHold();
+    if (occupied(current.type, current.x, current.y, current.dir))
+        lose();
 }
 
 function move(dir) {
@@ -284,6 +414,7 @@ function drop() {
     removeLines();
     setCurrentPiece(next);
     setNextPiece(randomPiece());
+    canHold = true;
     clearActions();
     if (occupied(current.type, current.x, current.y, current.dir)) {
         lose();
@@ -329,10 +460,11 @@ function removeLine(n) {
 // RENDERING
 //-------------------------------------------------------------------------
 
-var invalid = {};
+var invalid = { hold: true };
 
 function invalidate()         { invalid.court  = true; }
 function invalidateNext()     { invalid.next   = true; }
+function invalidateHold()     { invalid.hold   = true; }
 function invalidateScore()    { invalid.score  = true; }
 function invalidateRows()     { invalid.rows   = true; }
 
@@ -342,6 +474,7 @@ function draw() {
     ctx.translate(0.5, 0.5); // for crisp 1px black lines
     drawCourt();
     drawNext();
+    drawHold();
     drawScore();
     drawRows();
     ctx.restore();
@@ -375,6 +508,21 @@ function drawNext() {
     uctx.strokeRect(0, 0, nu*dx - 1, nu*dy - 1);
     uctx.restore();
     invalid.next = false;
+    }
+}
+
+function drawHold() {
+    if (invalid.hold) {
+        hctx.save();
+        hctx.clearRect(0, 0, hcanvas.width, hcanvas.height);
+        if (heldPiece) {
+            var padding = (nu - heldPiece.size) / 2;
+            drawPiece(hctx, heldPiece, padding, padding, DIR.UP);
+        }
+        hctx.strokeStyle = '#555';
+        hctx.strokeRect(0, 0, hcanvas.width - 1, hcanvas.height - 1);
+        hctx.restore();
+        invalid.hold = false;
     }
 }
 
