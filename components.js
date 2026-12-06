@@ -3,7 +3,7 @@ const links = [
     { href: "/websites.html", label: "Websites" },
     { href: "/mobile-apps.html", label: "Mobile Apps" },
     { href: "/timeline.html", label: "Timeline" },
-    { href: "/tetris.html", label: "Play Tetris"},
+    { href: "/games.html", label: "Play Games"},
     { href: "/contact.html", label: "Contact" }
 ];
 

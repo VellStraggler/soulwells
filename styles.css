@@ -28,6 +28,10 @@
     flex-direction: column;
     min-height: 100vh;
 }
+.page > :not(header) {
+    position: relative;
+    z-index: 1;
+}
 
 body {
     margin: 0;
@@ -52,6 +56,8 @@ header, footer {
     backdrop-filter: blur(6px);
 }
 header {
+    position: relative;
+    z-index: 0;
     box-shadow: 0 0 64px 64px var(--header-color);
     padding: 16px 16px 0px 16px;
     margin:0px;
@@ -593,6 +599,129 @@ li {
     transition: .5s;
 }
 
+.games-page {
+    flex: 1;
+    width: 100%;
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 0 24px 32px;
+}
+.games-title, .games-intro {
+    text-align: center;
+}
+.games-title {
+    margin: 0;
+}
+.games-intro {
+    margin: 4px 0 0;
+}
+.games-carousel {
+    display: flex;
+    gap: 24px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding: 24px 12px 32px;
+    scroll-snap-type: x mandatory;
+    scrollbar-color: var(--primary-light) var(--header-color);
+    scrollbar-width: thin;
+    -webkit-overflow-scrolling: touch;
+}
+.game-card {
+    position: relative;
+    display: flex;
+    flex: 0 0 clamp(220px, 28vw, 280px);
+    flex-direction: column;
+    width: clamp(220px, 28vw, 280px);
+    margin: auto;
+    overflow: hidden;
+    border-radius: 20px;
+    background: #000;
+    color: var(--secondary);
+    text-decoration: none;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.7);
+    scroll-snap-align: start;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.game-card-thumbnail {
+    position: relative;
+    display: flex;
+    flex: none;
+    align-items: flex-start;
+    width: 100%;
+    aspect-ratio: 1;
+    padding: 20px;
+    background-position: center;
+    background-repeat: no-repeat;
+    background-size: cover;
+}
+.game-card-thumbnail::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    background: rgba(37, 26, 40, 0.72);
+    transition: opacity 0.2s ease;
+}
+.game-card-thumbnail.tetris-card {
+    background-image: url("assets/tetris-thumbnail.png");
+}
+.game-card-thumbnail.dr-mario-card {
+    background-image: url("assets/dr-mario-thumbnail.jpg");
+}
+.game-card-thumbnail.code-luna-card {
+    background-image: url("assets/code-luna-thumbnail.png");
+}
+.game-card-thumbnail > * {
+    position: relative;
+    z-index: 1;
+}
+.game-card-details {
+    padding: 16px 20px 20px;
+    background: #000;
+}
+.game-card h2 {
+    margin: 0 0 8px;
+    font-size: 1.75rem;
+}
+.game-card p {
+    margin: 0 0 12px;
+}
+.game-card-label {
+    font-size: 0.9rem;
+}
+.game-card-action {
+    font-weight: 700;
+}
+.game-card:hover, .game-card:focus-visible {
+    z-index: 1;
+    transform: scale(1.04);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.85);
+}
+.game-card:hover .game-card-thumbnail::before,
+.game-card:focus-visible .game-card-thumbnail::before {
+    opacity: 0;
+}
+.game-card:focus-visible {
+    outline: 2px solid var(--secondary);
+    outline-offset: 4px;
+}
+.embedded-game-page {
+    flex: 1;
+    width: 100%;
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 0 24px 32px;
+}
+.embedded-game-frame {
+    width: 100%;
+    height: min(70vh, 720px);
+    min-height: 560px;
+    border: 0;
+    border-radius: 12px;
+    background: #000;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.7);
+}
+
 /* Footer spacing for print */
 @media print {
     body {
@@ -632,6 +761,9 @@ li {
         width: 100%;
         max-height:none;
         border-radius: 0;
+    }
+    .game-card {
+        flex-basis: min(78vw, 280px);
     }
     .resume-download {
         padding:0;
