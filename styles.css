@@ -5,8 +5,8 @@
     --accent: #6e2fc1;
     --light: #467cd2;
     --border: #0c0944;
-    --header-color: #1b1729;
-    --header-overlay: rgba(27, 23, 41, 0.91);
+    --header-color: #171321;
+    --header-overlay: rgba(23, 19, 33, 0.91);
 }
 
 .resume {
@@ -48,6 +48,8 @@ footer {
 header, footer {
     background-color: var(--header-overlay);
     color: var(--secondary);
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
 }
 header {
     box-shadow: 0 0 64px 64px var(--header-color);
@@ -81,7 +83,7 @@ header {
     padding: 16px 32px 0px 32px;
 }
 .hlink:hover {
-    background-color: rgba(27, 23, 41, 0.95);
+    background-color: rgba(23, 19, 33, 0.95);
 }
 .hlink.active:hover {
     font-size: 2rem;
@@ -117,6 +119,9 @@ header {
     background: var(--primary);
     color: var(--secondary);
 }
+.welcome {
+    padding-top: 16px;
+}
 .resume {
     position: relative;
 }
@@ -137,7 +142,7 @@ header {
     width:300px;
     height: auto;
     border-radius: 8px;
-    margin: 0 16px 16px 0;
+    margin: 16px 16px 16px 0;
     box-shadow: 0 0 20px 4px rgba(0, 0, 0, 0.7);
 }
 .welcome-text {
