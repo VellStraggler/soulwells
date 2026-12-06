@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="X-UA-Compatible" content="ie=edge">
+
+  <title>Dr. Mario JS</title>
+  <link rel="shortcut icon" href="favicon.ico" type="image/x-icon">
+  <link href="https://fonts.googleapis.com/css?family=Josefin+Sans:400,700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css?family=Press+Start+2P&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./assets/stylesheets/style.css">
+  <script src="bundle.js"></script>
+</head>
+
+<body>
+  <header class="main-header">
+    <nav class="header-left-nav">
+      <h5 id="created-by"> CREATED BY </h5>
+      <a id="kevin-moch" href="mailto:kevin.edholm.moch@gmail.com"> </a>
+    </nav>
+    <div class="header-logo-name">
+      <div id="logo"></div>
+    </div>
+    <nav class="header-right-nav">
+      <a href="https://github.com/kedholmmoch">
+        <div id='github'></div>
+      </a>
+      <a href="https://www.linkedin.com/in/kevin-edholm-moch/">
+        <div id='linked-in'></div>
+      </a>
+      <a href="mailto:kevin.edholm.moch@gmail.com">
+        <div id="email"></div>
+      </a>
+    </nav>
+  </header>
+  
+  <main>
+    <section id="game-area" aria-label="Dr. Mario game">
+      <div id="game-toolbar">
+        <div id="match-status" aria-live="polite">Choose settings, then resume to play.</div>
+        <div class="toolbar-buttons">
+          <button id="pause-menu-button" type="button">MENU</button>
+          <button id="mute-music" type="button">MUSIC</button>
+        </div>
+      </div>
+      <div id="game-boards"></div>
+      <section id="pause-menu" aria-label="Pause menu">
+        <div id="menu-sidebar">
+          <div class="pause-menu-title-row">
+            <h2 class="pause-menu-title">PAUSE MENU</h2>
+          </div>
+          <div id="game-options">
+            <div id="to-mute">
+              <div id="players-container">
+                <label for="player-count">PLAYERS</label>
+                <select id="player-count">
+                  <option value="1">1 player</option>
+                  <option value="2">2 players</option>
+                  <option value="3">3 players</option>
+                  <option value="4">4 players</option>
+                </select>
+              </div>
+              <div id="garbage-container">
+                <label for="garbage-enabled">GARBAGE ATTACKS</label>
+                <input id="garbage-enabled" type="checkbox" checked>
+              </div>
+              <div id="level-container">
+                <h1>LEVEL</h1>
+                <input type="range" min="0" max="20" value="0" id="level-slide">
+                <div><span id="curr-level">0</span></div>
+              </div>
+              <div id="speed-container">
+                <h1>SPEED</h1>
+                <input type="range" min="1" max="5" value="1" id="speed-slide">
+                <div><span id="curr-speed">Slow</span></div>
+              </div>
+            </div>
+            <div id="buttons-container">
+              <button class="button" id="start-button" type="button">RESUME</button>
+              <button class="button" id="reset-button" type="button">NEW GAME</button>
+            </div>
+          </div>
+          <div id="game-instructions">
+            <h5>INSTRUCTIONS</h5>
+            <div id="instructions-text">
+              <div><span class="bold">ELIMINATE</span> viruses by making rows or columns of
+                <span class="bold">FOUR</span> or more of the same color.</div>
+              <div><span class="bold">PLAYER 1</span>: J/L move, K drop, U/I rotate.</div>
+              <div><span class="bold">PLAYER 2</span>: A/D move, S drop, W/Q/E rotate.</div>
+              <div><span class="bold">PLAYER 3</span>: arrows move/drop, Up rotates; Right Shift rotates back.</div>
+              <div><span class="bold">PLAYER 4</span>: numpad 4/6 move, 5 drop, 7/9 rotate.</div>
+              <div>Gamepads: D-pad/stick move, A/B rotate; use one controller per player.</div>
+              <div>Clearing viruses sends garbage to the next active opponent when enabled.</div>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section id="endgame-popup" role="dialog" aria-modal="true"
+        aria-labelledby="endgame-message" hidden>
+        <div class="endgame-popup-card">
+          <h2 id="endgame-message"></h2>
+          <button id="open-menu-button" type="button">OPEN MENU</button>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <footer></footer>
+
+  <img id="miscellaneous" src="./assets/images/dr-mario-misc-5.png">
+  <img id="spritesheet" src="./assets/images/dr-mario-sprites.png">
+</body>
+</html>
