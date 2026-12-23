@@ -4,6 +4,7 @@ const MARIO_SPRITES = {
 }
 const MARIO_STANCES = ["armUp", "armMid"];
 const SPRITE_SCALE = 3;
+const CANVAS_WIDTH = 170;
 
 export default class Mario {
   constructor(options) {
@@ -30,7 +31,7 @@ export default class Mario {
       sprite[1],
       sprite[2],
       sprite[3],
-      (ctx.canvas.width - width) / 2,
+      (CANVAS_WIDTH - width) / 2,
       25,
       width,
       sprite[3] * SPRITE_SCALE

@@ -8,7 +8,6 @@ export default class Soundboard {
 
     this.muteButton = document.getElementById('mute-music');
     this.startButton = document.getElementById('start-button');
-    this.resetButton = document.getElementById('reset-button');
 
     this.muteButton.addEventListener('click', () => {
       this.toggleMute();
@@ -19,7 +18,6 @@ export default class Soundboard {
       this.audio.src = this.gameSRC;
     };
     this.startButton.addEventListener('click', startGameMusic);
-    this.resetButton.addEventListener('click', startGameMusic);
 
     this.playMusic();
   }
