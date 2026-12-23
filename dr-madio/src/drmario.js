@@ -94,6 +94,10 @@ document.addEventListener('DOMContentLoaded', () => {
   let matchEnded = true;
   let resizeGameCanvases = () => {};
 
+  let countdownValue = null;
+  let countdownStartedAt = 0;
+  const COUNTDOWN_DURATION = 3000;
+
   window.addEventListener("resize", () => resizeGameCanvases());
 
   const controlLayouts = [
@@ -309,12 +313,27 @@ document.addEventListener('DOMContentLoaded', () => {
       marioFrame.appendChild(marioCanvas);
       screenRow.appendChild(marioFrame);
 
+      const gameWrap = document.createElement("div");
+      gameWrap.className = "player-game-wrap";
+
       const canvas = document.createElement("canvas");
       canvas.className = "player-screen";
       canvas.width = GAME_WIDTH;
       canvas.height = GAME_HEIGHT;
       canvas.setAttribute("aria-label", `Player ${playerNumber} game board`);
-      screenRow.appendChild(canvas);
+
+      gameWrap.appendChild(canvas);
+
+      // Next pill overlay.
+      const preview2 = document.createElement("canvas");
+      preview2.className = "next-pill next-pill-overlay";
+      preview2.width = 80;
+      preview2.height = 30;
+      preview2.setAttribute("aria-label", "Next pill preview");
+
+      gameWrap.appendChild(preview2);
+
+      screenRow.appendChild(gameWrap);
       card.appendChild(screenRow);
 
       const stats = document.createElement("div");
@@ -327,20 +346,9 @@ document.addEventListener('DOMContentLoaded', () => {
       `;
       card.appendChild(stats);
 
-      const previewLabel = document.createElement("div");
-      previewLabel.className = "next-label";
-      previewLabel.innerText = "NEXT";
-      const preview = document.createElement("canvas");
-      preview.className = "next-pill";
-      preview.width = 80;
-      preview.height = 30;
-      previewLabel.appendChild(preview);
-      card.appendChild(previewLabel);
-      boardsContainer.appendChild(card);
-
       const canvasContext = canvas.getContext("2d");
       const marioContext = marioCanvas.getContext("2d");
-      const previewContext = preview.getContext("2d");
+      const previewContext = preview2.getContext("2d");
       contexts.push({
         canvas,
         canvasContext,
@@ -424,11 +432,27 @@ document.addEventListener('DOMContentLoaded', () => {
       games.push(game);
     }
 
-    games.forEach(game => game.start());
+    // games.forEach(game => game.start());
+
+    countdownValue = 3;
+    countdownStartedAt = performance.now();
 
     const gameLoop = timestamp => {
       if (thisMatch !== matchId) return;
       updatePlayerControls();
+
+      // Calculate shared countdown
+      const elapsed = timestamp - countdownStartedAt;
+      countdownValue = Math.max(0, 3 - Math.floor(elapsed / 1000));
+
+      const countdownFinished = elapsed >= COUNTDOWN_DURATION;
+      if (countdownFinished && countdownValue !== null) {
+        countdownValue = null;
+        games.forEach(game => {
+          if (!game.started) game.start();
+        });
+      }
+
       games.forEach((game, index) => {
         const context = contexts[index];
         const ctx = context.canvasContext;
@@ -438,14 +462,48 @@ document.addEventListener('DOMContentLoaded', () => {
           BOTTLE[0], BOTTLE[1], BOTTLE[2], BOTTLE[3],
           0, 0, GAME_WIDTH, GAME_HEIGHT
         );
-        game.update(timestamp);
+
+        if (countdownFinished) {
+          game.update(timestamp);
+        }
+
         game.draw(ctx);
+
+        if (game.nextPill) {
+          game.nextPill.drawNextPill(ctx);
+        }
+
+        // Draw landing shadow here once game.js exposes it
+
+        // Draw countdown above the game.
+        if (!countdownFinished) {
+          ctx.save();
+
+          ctx.fillStyle = "rgba(0, 0, 0, 0.35)";
+          ctx.fillRect(0, 0, GAME_WIDTH, GAME_HEIGHT);
+
+          ctx.fillStyle = "#ffffff";
+          ctx.font = "bold 64px Arial";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+
+          ctx.fillText(
+            countdownValue.toString(),
+            GAME_WIDTH / 2,
+            GAME_HEIGHT / 2
+          );
+
+          ctx.restore();
+        }
+
         context.mario.update(timestamp);
         context.mario.draw(context.marioContext);
         context.previewContext.clearRect(0, 0, 80, 30);
         if (game.nextPill) game.nextPill.drawNextPill(context.previewContext);
       });
-      if (!matchEnded) requestAnimationFrame(gameLoop);
+      if (!matchEnded) {
+        requestAnimationFrame(gameLoop);
+      }
     };
 
     requestAnimationFrame(gameLoop);

@@ -291,6 +291,27 @@ main {
   font: inherit;
 }
 
+.player-game-wrap {
+  position: relative;
+  display: inline-block;
+  line-height: 0;
+}
+
+.player-screen {
+  display: block;
+}
+
+.next-pill-overlay {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 80px;
+  height: 30px;
+  z-index: 5;
+  pointer-events: none;
+  background: transparent;
+}
+
 #garbage-container {
   display: flex;
   align-items: center;
