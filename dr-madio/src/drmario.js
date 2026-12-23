@@ -355,7 +355,7 @@ document.addEventListener('DOMContentLoaded', () => {
         marioCanvas,
         mario: new Mario({ spritesheet: miscellaneous }),
         marioContext,
-        preview,
+        preview: preview2,
         previewContext,
         card: card,
         displays: {
@@ -443,14 +443,15 @@ document.addEventListener('DOMContentLoaded', () => {
 
       // Calculate shared countdown
       const elapsed = timestamp - countdownStartedAt;
-      countdownValue = Math.max(0, 3 - Math.floor(elapsed / 1000));
-
       const countdownFinished = elapsed >= COUNTDOWN_DURATION;
+
       if (countdownFinished && countdownValue !== null) {
         countdownValue = null;
-        games.forEach(game => {
-          if (!game.started) game.start();
-        });
+
+        // Start each game exactly once.
+        games.forEach(game => game.start());
+      } else if (!countdownFinished) {
+        countdownValue = 3 - Math.floor(elapsed / 1000);
       }
 
       games.forEach((game, index) => {
@@ -469,17 +470,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
         game.draw(ctx);
 
-        if (game.nextPill) {
-          game.nextPill.drawNextPill(ctx);
-        }
-
         // Draw landing shadow here once game.js exposes it
 
         // Draw countdown above the game.
         if (!countdownFinished) {
           ctx.save();
 
-          ctx.fillStyle = "rgba(0, 0, 0, 0.35)";
+          ctx.fillStyle = "rgba(0, 0, 0, 0.4)";
           ctx.fillRect(0, 0, GAME_WIDTH, GAME_HEIGHT);
 
           ctx.fillStyle = "#ffffff";
@@ -499,7 +496,7 @@ document.addEventListener('DOMContentLoaded', () => {
         context.mario.update(timestamp);
         context.mario.draw(context.marioContext);
         context.previewContext.clearRect(0, 0, 80, 30);
-        if (game.nextPill) game.nextPill.drawNextPill(context.previewContext);
+        // if (game.nextPill) game.nextPill.drawNextPill(context.previewContext);
       });
       if (!matchEnded) {
         requestAnimationFrame(gameLoop);
