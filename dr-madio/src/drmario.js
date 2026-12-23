@@ -10,6 +10,28 @@ const SQR_WIDTH = 25 - MARGIN;
 const SQR_HEIGHT = 22 - MARGIN;
 const BOTTLE = [153, 290, 78, 174];
 
+const configureCanvasResolution = (canvas, context, logicalWidth, logicalHeight) => {
+  const bounds = canvas.getBoundingClientRect();
+  const pixelRatio = window.devicePixelRatio || 1;
+  const displayScale = Math.max(
+    1,
+    bounds.width / logicalWidth,
+    bounds.height / logicalHeight
+  );
+  const scale = Math.min(4, Math.max(pixelRatio, displayScale * pixelRatio));
+  canvas.width = Math.ceil(logicalWidth * scale);
+  canvas.height = Math.ceil(logicalHeight * scale);
+  context.setTransform(
+    canvas.width / logicalWidth,
+    0,
+    0,
+    canvas.height / logicalHeight,
+    0,
+    0
+  );
+  context.imageSmoothingEnabled = false;
+};
+
 const printName = function(input) {
   const name = "KEVIN MOCH";
   const timing = 100;
@@ -44,37 +66,35 @@ document.addEventListener('DOMContentLoaded', () => {
     printName(myName);
   }, 100);
 
-  const levelSlide = document.getElementById("level-slide");
-  const levelOutput = document.getElementById("curr-level");
-  levelOutput.innerHTML = levelSlide.value;
-  levelSlide.oninput = function() {
-    levelOutput.innerHTML = this.value;
-  };
-
-  const speedSlide = document.getElementById("speed-slide");
-  const speedOutput = document.getElementById("curr-speed");
-  speedOutput.innerHTML = getLevel(parseInt(speedSlide.value, 10));
-  speedSlide.oninput = function() {
-    speedOutput.innerHTML = getLevel(parseInt(this.value, 10));
-  };
-
   const boardsContainer = document.getElementById("game-boards");
+  const mainMenu = document.getElementById("main-menu");
+  const gameScreen = document.getElementById("game-screen");
   const startButton = document.getElementById("start-button");
-  const resetButton = document.getElementById("reset-button");
+  const continueButton = document.getElementById("continue-button");
   const pauseMenuButton = document.getElementById("pause-menu-button");
   const pauseMenu = document.getElementById("pause-menu");
+  const resumeButton = document.getElementById("resume-button");
+  const returnToMenuButton = document.getElementById("return-to-menu-button");
   const endgamePopup = document.getElementById("endgame-popup");
   const endgameMessage = document.getElementById("endgame-message");
   const openMenuButton = document.getElementById("open-menu-button");
+  const mainMenuStatus = document.getElementById("main-menu-status");
   const matchStatus = document.getElementById("match-status");
   const playersSelect = document.getElementById("player-count");
   const garbageToggle = document.getElementById("garbage-enabled");
+  const fullscreenButtons = [
+    document.getElementById("fullscreen-button"),
+    document.getElementById("game-fullscreen-button")
+  ];
   const miscellaneous = document.getElementById("miscellaneous");
   const spritesheet = document.getElementById("spritesheet");
   const soundboard = new Soundboard();
   let games = [];
   let matchId = 0;
   let matchEnded = true;
+  let resizeGameCanvases = () => {};
+
+  window.addEventListener("resize", () => resizeGameCanvases());
 
   const controlLayouts = [
     {
@@ -120,6 +140,69 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   ];
 
+  const createPlayerSettings = playerIndex => {
+    const playerNumber = playerIndex + 1;
+    const slot = document.createElement("section");
+    slot.className = "player-setting";
+    slot.setAttribute("aria-labelledby", `player-${playerNumber}-title`);
+
+    const title = document.createElement("h3");
+    title.id = `player-${playerNumber}-title`;
+    title.innerText = `PLAYER ${playerNumber}`;
+    slot.appendChild(title);
+
+    const controllerStatus = document.createElement("p");
+    controllerStatus.className = "controller-status";
+    controllerStatus.setAttribute("role", "status");
+    controllerStatus.innerText = "No controller connected";
+    slot.appendChild(controllerStatus);
+
+    const levelLabel = document.createElement("label");
+    levelLabel.htmlFor = `player-${playerNumber}-level`;
+    levelLabel.innerText = "STARTING LEVEL";
+    slot.appendChild(levelLabel);
+
+    const levelInput = document.createElement("input");
+    levelInput.id = `player-${playerNumber}-level`;
+    levelInput.type = "range";
+    levelInput.min = "0";
+    levelInput.max = "20";
+    levelInput.value = "0";
+    const levelOutput = document.createElement("output");
+    levelOutput.htmlFor = levelInput.id;
+    levelOutput.innerText = levelInput.value;
+    levelInput.addEventListener("input", () => {
+      levelOutput.innerText = levelInput.value;
+    });
+    slot.appendChild(levelInput);
+    slot.appendChild(levelOutput);
+
+    const speedLabel = document.createElement("label");
+    speedLabel.htmlFor = `player-${playerNumber}-speed`;
+    speedLabel.innerText = "SPEED";
+    slot.appendChild(speedLabel);
+
+    const speedInput = document.createElement("input");
+    speedInput.id = `player-${playerNumber}-speed`;
+    speedInput.type = "range";
+    speedInput.min = "1";
+    speedInput.max = "5";
+    speedInput.value = "1";
+    const speedOutput = document.createElement("output");
+    speedOutput.htmlFor = speedInput.id;
+    speedOutput.innerText = getLevel(parseInt(speedInput.value, 10));
+    speedInput.addEventListener("input", () => {
+      speedOutput.innerText = getLevel(parseInt(speedInput.value, 10));
+    });
+    slot.appendChild(speedInput);
+    slot.appendChild(speedOutput);
+
+    document.getElementById("player-settings").appendChild(slot);
+    return { levelInput, speedInput, controllerStatus };
+  };
+
+  const playerSettings = Array.from({ length: 4 }, (_, index) => createPlayerSettings(index));
+
   const createPlayerControls = playerNumber => {
     const layout = controlLayouts[playerNumber - 1];
     const controls = document.createElement("div");
@@ -156,6 +239,14 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const updatePlayerControls = () => {
     const gamepads = getConnectedGamepads();
+    playerSettings.forEach(({ controllerStatus }, index) => {
+      const connected = Boolean(gamepads[index]);
+      controllerStatus.innerText = connected
+        ? "Controller connected"
+        : "No controller connected";
+      controllerStatus.classList.toggle("connected", connected);
+    });
+
     boardsContainer.querySelectorAll(".player-controls").forEach((controls, index) => {
       const connected = Boolean(gamepads[index]);
       controls.querySelector(".keyboard-control-pad").hidden = connected;
@@ -169,13 +260,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
   window.addEventListener("gamepadconnected", updatePlayerControls);
   window.addEventListener("gamepaddisconnected", updatePlayerControls);
+  window.addEventListener("focus", updatePlayerControls);
+  document.addEventListener("visibilitychange", updatePlayerControls);
 
   const startMatch = () => {
     const thisMatch = ++matchId;
     const playerCount = parseInt(playersSelect.value, 10);
     const garbageEnabled = garbageToggle.checked;
-    const level = parseInt(levelSlide.value, 10);
-    const speed = parseInt(speedSlide.value, 10);
     const contexts = [];
     games.forEach(game => {
       if (!game.finished) game.finish("cancelled");
@@ -183,12 +274,16 @@ document.addEventListener('DOMContentLoaded', () => {
     games = [];
     matchEnded = false;
     matchStatus.innerText = "";
+    mainMenuStatus.innerText = "";
+    mainMenu.hidden = true;
+    gameScreen.hidden = false;
     pauseMenu.hidden = true;
     endgamePopup.hidden = true;
     boardsContainer.innerHTML = "";
 
     for (let index = 0; index < playerCount; index++) {
       const playerNumber = index + 1;
+      const level = parseInt(playerSettings[index].levelInput.value, 10);
       const card = document.createElement("article");
       card.className = "player-board";
 
@@ -243,11 +338,17 @@ document.addEventListener('DOMContentLoaded', () => {
       card.appendChild(previewLabel);
       boardsContainer.appendChild(card);
 
+      const canvasContext = canvas.getContext("2d");
+      const marioContext = marioCanvas.getContext("2d");
+      const previewContext = preview.getContext("2d");
       contexts.push({
-        canvasContext: canvas.getContext("2d"),
+        canvas,
+        canvasContext,
+        marioCanvas,
         mario: new Mario({ spritesheet: miscellaneous }),
-        marioContext: marioCanvas.getContext("2d"),
-        previewContext: preview.getContext("2d"),
+        marioContext,
+        preview,
+        previewContext,
         card: card,
         displays: {
           level: stats.querySelector('[data-stat="level"]'),
@@ -258,6 +359,14 @@ document.addEventListener('DOMContentLoaded', () => {
       });
     }
 
+    resizeGameCanvases = () => {
+      contexts.forEach(context => {
+        configureCanvasResolution(context.canvas, context.canvasContext, GAME_WIDTH, GAME_HEIGHT);
+        configureCanvasResolution(context.marioCanvas, context.marioContext, 170, 150);
+        configureCanvasResolution(context.preview, context.previewContext, 80, 30);
+      });
+    };
+    resizeGameCanvases();
     updatePlayerControls();
 
     const onFinish = (game, result) => {
@@ -284,6 +393,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     for (let index = 0; index < playerCount; index++) {
       const playerNumber = index + 1;
+      const { levelInput, speedInput } = playerSettings[index];
       const game = new Game(
         GAME_WIDTH,
         GAME_HEIGHT,
@@ -291,8 +401,8 @@ document.addEventListener('DOMContentLoaded', () => {
         SQR_WIDTH,
         SQR_HEIGHT,
         spritesheet,
-        level,
-        speed,
+        parseInt(levelInput.value, 10),
+        parseInt(speedInput.value, 10),
         {
           playerNumber: playerNumber,
           playerCount: playerCount,
@@ -344,6 +454,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const endMatch = message => {
     matchEnded = true;
     matchStatus.innerText = message;
+    continueButton.hidden = true;
     endgameMessage.innerText = message;
     games.forEach(game => {
       if (!game.finished) game.finish("cancelled");
@@ -352,36 +463,87 @@ document.addEventListener('DOMContentLoaded', () => {
     endgamePopup.hidden = false;
   };
 
-  const startOrResume = () => {
-    if (!miscellaneous.complete || !spritesheet.complete) {
-      matchStatus.innerText = "Game artwork is still loading.";
+  let menuStatusFrame = null;
+  const updateMenuControllerStatuses = () => {
+    if (mainMenu.hidden) {
+      menuStatusFrame = null;
       return;
     }
-    if (matchEnded || games.length === 0) {
-      startMatch();
-      return;
-    }
-
-    games.forEach(game => {
-      game.paused = false;
-    });
-    matchStatus.innerText = "";
-    pauseMenu.hidden = true;
+    updatePlayerControls();
+    menuStatusFrame = window.requestAnimationFrame(updateMenuControllerStatuses);
   };
 
-  const resetMatch = () => {
+  const showMainMenu = message => {
+    mainMenu.hidden = false;
+    gameScreen.hidden = true;
+    pauseMenu.hidden = true;
+    endgamePopup.hidden = true;
+    continueButton.hidden = matchEnded || games.length === 0;
+    mainMenuStatus.innerText = message;
+    if (menuStatusFrame === null) {
+      menuStatusFrame = window.requestAnimationFrame(updateMenuControllerStatuses);
+    }
+  };
+
+  const startNewGame = () => {
     if (!miscellaneous.complete || !spritesheet.complete) {
-      matchStatus.innerText = "Game artwork is still loading.";
+      mainMenuStatus.innerText = "Game artwork is still loading.";
       return;
     }
     startMatch();
   };
 
-  startButton.addEventListener("click", startOrResume);
-  resetButton.addEventListener("click", resetMatch);
+  const continueMatch = () => {
+    if (games.length === 0 || matchEnded) return;
+    games.forEach(game => {
+      game.paused = false;
+    });
+    matchStatus.innerText = "";
+    mainMenu.hidden = true;
+    gameScreen.hidden = false;
+    resizeGameCanvases();
+    pauseMenu.hidden = true;
+  };
+
+  const toggleFullscreen = async () => {
+    try {
+      if (document.fullscreenElement) {
+        if (!document.exitFullscreen) {
+          throw new Error("Fullscreen exit is not supported by this browser.");
+        }
+        await document.exitFullscreen();
+      } else {
+        if (!document.documentElement.requestFullscreen) {
+          throw new Error("Fullscreen is not supported by this browser.");
+        }
+        await document.documentElement.requestFullscreen();
+      }
+    } catch (error) {
+      const detail = error instanceof Error ? error.message : String(error);
+      mainMenuStatus.innerText = `Could not change fullscreen: ${detail}`;
+      matchStatus.innerText = `Could not change fullscreen: ${detail}`;
+    }
+  };
+
+  const updateFullscreenButtons = () => {
+    const isFullscreen = Boolean(document.fullscreenElement);
+    fullscreenButtons.forEach(button => {
+      button.innerText = isFullscreen ? "EXIT FULL SCREEN" : "FULL SCREEN";
+      button.setAttribute("aria-pressed", String(isFullscreen));
+    });
+  };
+
+  startButton.addEventListener("click", startNewGame);
+  continueButton.addEventListener("click", continueMatch);
+  resumeButton.addEventListener("click", continueMatch);
+  returnToMenuButton.addEventListener("click", () => {
+    games.forEach(game => {
+      if (!game.finished) game.paused = true;
+    });
+    showMainMenu("Game paused. Continue it or start a new game.");
+  });
   openMenuButton.addEventListener("click", () => {
-    endgamePopup.hidden = true;
-    pauseMenu.hidden = false;
+    showMainMenu("Set up your players and start a new game.");
   });
   pauseMenuButton.addEventListener("click", () => {
     games.forEach(game => {
@@ -390,13 +552,23 @@ document.addEventListener('DOMContentLoaded', () => {
     matchStatus.innerText = "PAUSED";
     pauseMenu.hidden = false;
   });
+  fullscreenButtons.forEach(button => {
+    button.addEventListener("click", toggleFullscreen);
+  });
+  document.addEventListener("fullscreenchange", () => {
+    updateFullscreenButtons();
+    resizeGameCanvases();
+  });
+  updateFullscreenButtons();
+  updatePlayerControls();
+  menuStatusFrame = window.requestAnimationFrame(updateMenuControllerStatuses);
 
   if (miscellaneous.complete && spritesheet.complete) {
-    matchStatus.innerText = "Choose settings, then resume to play.";
+    mainMenuStatus.innerText = "Choose players and settings, then start a game.";
   } else {
     const assetsLoaded = () => {
       if (miscellaneous.complete && spritesheet.complete) {
-        matchStatus.innerText = "Choose settings, then resume to play.";
+        mainMenuStatus.innerText = "Choose players and settings, then start a game.";
       }
     };
     miscellaneous.addEventListener("load", assetsLoaded);

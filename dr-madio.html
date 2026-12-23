@@ -16,15 +16,14 @@
   <script type="text/babel">
     function DrMarioPage() {
       return (
-        <div className="page viewport-game-layout">
+        <div className="page viewport-game-layout dr-mario-page">
           <Header />
           <main className="embedded-game-page">
             <iframe
               className="embedded-game-frame"
               src="/dr-madio/index.html"
               title="Dr. Mario"
-              allow="gamepad"
-              allowFullScreen
+              allow="gamepad; fullscreen"
             ></iframe>
           </main>
           <Footer />

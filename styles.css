@@ -720,6 +720,13 @@ li {
     background: #000;
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.7);
 }
+.dr-mario-page .embedded-game-page {
+      padding: 0;
+}
+.dr-mario-page .embedded-game-frame {
+      border-radius: 0;
+      box-shadow: none;
+}
 .viewport-game-layout {
     display: grid;
     grid-template-rows: auto minmax(0, 1fr) auto;
