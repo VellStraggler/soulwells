@@ -774,14 +774,14 @@ main {
   color: white;
 }
 
-.next-label {
+/* .next-label {
   display: flex;
   align-items: center;
   gap: 8px;
   padding-top: 6px;
   font: clamp(6px, .7vw, 9px) 'Press Start 2P';
   color: lightblue;
-}
+} */
 
 .player-lost {
   opacity: .5;

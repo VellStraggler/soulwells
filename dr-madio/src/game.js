@@ -26,6 +26,7 @@ export default class Game {
 
     this.paused = false;
     this.finished = false;
+    this.started = false;
     this.pillFalling = false;
     this.pendingGarbage = 0;
     this.score = 0;
@@ -41,6 +42,9 @@ export default class Game {
   }
 
   start() {
+    if (this.started || this.finished) return;
+
+    this.started = true;
     this.updateDisplays();
 
     this.gameObjects = [
